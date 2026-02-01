@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>ALIEN DOOMLIKE FULL — 1 HTML (AK/LMG/Mono/Gamepad)</title>
+  <style>
+    :root { color-scheme: dark; }
+    html,body{ margin:0; height:100%; overflow:hidden; background:#000; touch-action:none; }
+    canvas{ width:100vw; height:100vh; display:block; image-rendering: pixelated; }
+
+    .ui{ position:fixed; inset:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; pointer-events:none; }
+    .topbar{
+      position:absolute; left:10px; top:10px; right:10px;
+      display:flex; justify-content:space-between; gap:10px;
+      align-items:center;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:10px;
+      padding:8px 10px; border-radius:999px;
+      background: rgba(20,20,28,.55);
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      font-weight:900;
+    }
+    .pill small{ opacity:.7; font-weight:900; }
+    .centerMsg{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      text-align:center; gap:12px;
+      padding:18px;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.82));
+      pointer-events:auto;
+    }
+    .title{
+      font-weight:1000; letter-spacing:1px;
+      font-size: 28px;
+      background: linear-gradient(90deg, #ff5aa5, #7cffea, #8aa7ff, #ffcf5a);
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+      text-shadow: 0 18px 60px rgba(0,0,0,.65);
+    }
+    .sub{ opacity:.92; max-width: 860px; font-weight:700; line-height:1.35; }
+    .btnRow{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+    .btn{
+      pointer-events:auto;
+      padding:12px 14px; border-radius:14px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.14);
+      color: rgba(255,255,255,.92);
+      font-weight:1000; letter-spacing:.4px;
+      cursor:pointer;
+    }
+    .btn:active{ transform: translateY(1px); }
+
+    /* Mobile controls */
+    .controls{ position:fixed; inset:0; pointer-events:none; }
+    .base,.knob,.lookPad,.fireBtn,.useBtn,.dashBtn,.swapBtn,.reloadBtn,.monoBtn{
+      position:absolute; border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+      opacity:.95;
+    }
+    .base{ width:150px; height:150px; left:18px; bottom:18px; }
+    .knob{ width:76px; height:76px; left:55px; bottom:55px; }
+    .lookPad{ width:190px; height:190px; right:18px; bottom:18px; border-radius:28px; }
+
+    .fireBtn{
+      width:120px; height:120px; right:34px; bottom:240px;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.14), rgba(255,255,255,.03));
+    }
+    .fireBtn::after{
+      content:"FUEGO";
+      position:absolute; inset:0; display:grid; place-items:center;
+      font-weight:1000; letter-spacing:1px; font-size:12px;
+      color: rgba(255,255,255,.86);
+      text-shadow: 0 8px 30px rgba(0,0,0,.55);
+    }
+    .useBtn{ width:92px; height:92px; right:170px; bottom:250px; }
+    .useBtn::after{ content:"USAR"; position:absolute; inset:0; display:grid; place-items:center; font-weight:1000; letter-spacing:1px; font-size:11px; color: rgba(255,255,255,.85); }
+    .dashBtn{ width:92px; height:92px; right:170px; bottom:150px; opacity:.88; }
+    .dashBtn::after{ content:"DASH"; position:absolute; inset:0; display:grid; place-items:center; font-weight:1000; letter-spacing:1px; font-size:11px; color: rgba(255,255,255,.85); }
+    .swapBtn{ width:92px; height:92px; right:280px; bottom:200px; opacity:.88; }
+    .swapBtn::after{ content:"ARMA"; position:absolute; inset:0; display:grid; place-items:center; font-weight:1000; letter-spacing:1px; font-size:11px; color: rgba(255,255,255,.85); }
+    .reloadBtn{ width:92px; height:92px; right:280px; bottom:100px; opacity:.82; }
+    .reloadBtn::after{ content:"REC"; position:absolute; inset:0; display:grid; place-items:center; font-weight:1000; letter-spacing:1px; font-size:11px; color: rgba(255,255,255,.85); }
+    .monoBtn{ width:92px; height:92px; left:190px; bottom:24px; opacity:.82; border-radius:18px; }
+    .monoBtn::after{ content:"🐵"; position:absolute; inset:0; display:grid; place-items:center; font-weight:1000; font-size:18px; color: rgba(255,255,255,.88); }
+
+    .hint{
+      position:absolute; left:12px; right:12px; bottom:14px;
+      display:flex; justify-content:space-between; gap:10px;
+      opacity:.85;
+    }
+    .hint .pill{ font-size:12px; font-weight:1000; }
+
+    .cine{
+      position:fixed; inset:0; pointer-events:none;
+      display:none;
+      background:
+        radial-gradient(circle at center, rgba(255,255,255,.10), rgba(0,0,0,.78)),
+        radial-gradient(circle at 50% 50%, rgba(120,255,235,.10), rgba(0,0,0,0));
+      backdrop-filter: blur(1px);
+    }
+    .cine .label{
+      position:absolute; left:0; right:0; top:18%;
+      text-align:center;
+      font-weight:1100; letter-spacing:2px;
+      font-size: 34px;
+      color: rgba(255,255,255,.92);
+      text-shadow: 0 10px 50px rgba(0,0,0,.75);
+      mix-blend-mode: screen;
+    }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ui">
+  <div class="topbar">
+    <div class="pill">
+      ❤️ <span id="hp">100</span>
+      <small>|</small> 🧨 <span id="weapon">AK-47</span>
+      <small>|</small> 🔫 <span id="ammo">0</span><small>/</small><span id="mag">0</span>
+      <small>|</small> ☠️ <span id="kills">0</span>
+      <small>|</small> 🐵 <span id="buddy">OK</span>
+      <small>|</small> 🎮 <span id="pad">OFF</span><small>·</small><span id="padProfile">AUTO</span>
+    </div>
+    <div class="pill"><span id="msg">TOCA “JUGAR”</span></div>
+  </div>
+
+  <div class="centerMsg" id="menu">
+    <div class="title">ALIEN DOOMLIKE FULL — 1 HTML</div>
+    <div class="sub">
+      <b>Móvil:</b> stick izq = mover · pad der = mirar · FUEGO · USAR · DASH · ARMA · REC · 🐵 (modo mono).
+      <br><b>PC:</b> WASD mover · mouse mirar (clic Pointer-Lock) · click/space disparar · R recargar · Q cambiar arma · E usar · Shift dash · C modo mono.
+      <br><b>Gamepad:</b> Auto-detect Xbox/PS/Genérico. Funciona por Bluetooth o con adaptador USB (ej. PS2→USB).
+      <br><br>
+      Headshot “cinemático” estilizado: slow-mo + flash + “HEADSHOT!” (sin gore explícito).
+    </div>
+    <div class="btnRow">
+      <button class="btn" id="play">JUGAR</button>
+      <button class="btn" id="easy">FACIL</button>
+      <button class="btn" id="hard">DIFICIL</button>
+    </div>
+    <div class="sub" style="opacity:.75;font-weight:800;">
+      Tip: Si tu control PS2 con adaptador aparece como “Generic USB Joystick”, igual funciona (perfil GEN).
+    </div>
+  </div>
+
+  <div class="hint">
+    <div class="pill">🗺️ Minimapa (M)</div>
+    <div class="pill">🐵 C: modo mono (SEGUIR / CUBRIR / ATACAR) · Revive cerca</div>
+  </div>
+</div>
+
+<div class="cine" id="cine"><div class="label" id="cineLabel">HEADSHOT!</div></div>
+
+<div class="controls">
+  <div class="base" id="base"></div>
+  <div class="knob" id="knob"></div>
+  <div class="lookPad" id="lookPad"></div>
+  <div class="fireBtn" id="fireBtn"></div>
+  <div class="useBtn" id="useBtn"></div>
+  <div class="dashBtn" id="dashBtn"></div>
+  <div class="swapBtn" id="swapBtn"></div>
+  <div class="reloadBtn" id="reloadBtn"></div>
+  <div class="monoBtn" id="monoBtn"></div>
+</div>
+
+<script>
+(() => {
+  // ---------------------------
+  // Basics
+  // ---------------------------
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d", { alpha:false, desynchronized:true });
+
+  let W=0,H=0,DPR=1;
+  function resize(){
+    DPR = Math.max(1, Math.min(2.5, devicePixelRatio||1));
+    W = innerWidth|0; H = innerHeight|0;
+    canvas.width = (W*DPR)|0; canvas.height = (H*DPR)|0;
+    canvas.style.width = W+"px"; canvas.style.height = H+"px";
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener("resize", resize, {passive:true});
+  resize();
+
+  const now=()=>performance.now();
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+
+  // ---------------------------
+  // UI
+  // ---------------------------
+  const hpEl = document.getElementById("hp");
+  const weaponEl = document.getElementById("weapon");
+  const ammoEl = document.getElementById("ammo");
+  const magEl = document.getElementById("mag");
+  const killsEl = document.getElementById("kills");
+  const buddyEl = document.getElementById("buddy");
+  const padEl = document.getElementById("pad");
+  const padProfileEl = document.getElementById("padProfile");
+  const msgEl = document.getElementById("msg");
+  const menu = document.getElementById("menu");
+  const cine = document.getElementById("cine");
+  const cineLabel = document.getElementById("cineLabel");
+
+  function setMsg(text, ms=1200){
+    msgEl.textContent = text;
+    if(ms>0){
+      clearTimeout(setMsg._t);
+      setMsg._t = setTimeout(()=> msgEl.textContent = running ? "JUGANDO" : "TOCA “JUGAR”", ms);
+    }
+  }
+
+  // ---------------------------
+  // Audio (procedural beeps)
+  // ---------------------------
+  const audio = { ctx:null };
+  function sfx(type="shoot"){
+    try{
+      if(!audio.ctx) audio.ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const ac = audio.ctx;
+      const t = ac.currentTime;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = (type==="hurt")?"sawtooth":(type==="pickup")?"triangle":"square";
+      const f0 =
+        type==="ak" ? 240 :
+        type==="lmg"? 175 :
+        type==="reload"? 260 :
+        type==="swap"? 320 :
+        type==="head"? 520 :
+        type==="door"? 140 :
+        type==="hurt"? 95 :
+        type==="pickup"? 420 : 380;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f0*1.7, t+0.06);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t+0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+0.12);
+      o.connect(g).connect(ac.destination);
+      o.start(t); o.stop(t+0.14);
+    }catch(_){}
+  }
+
+  // ---------------------------
+  // Difficulty
+  // ---------------------------
+  const DIFF = {
+    easy:  { enemySpawn: 1450, enemySpeed: 0.88, enemyDmg: 7,  enemyHP: 2, hp: 130, reserveAK: 210, reserveLMG: 170 },
+    normal:{ enemySpawn: 1100, enemySpeed: 1.00, enemyDmg: 10, enemyHP: 3, hp: 110, reserveAK: 180, reserveLMG: 140 },
+    hard:  { enemySpawn: 860,  enemySpeed: 1.18, enemyDmg: 13, enemyHP: 4, hp: 95,  reserveAK: 150, reserveLMG: 120 },
+  };
+  let diff = DIFF.normal;
+
+  // ---------------------------
+  // Map
+  // ---------------------------
+  const MAP_W=24, MAP_H=24;
+  const map = new Uint8Array(MAP_W*MAP_H);
+  const doorState = new Float32Array(MAP_W*MAP_H);
+  const doorLocked = new Uint8Array(MAP_W*MAP_H);
+  const idx=(x,y)=>x+y*MAP_W;
+  const inb=(x,y)=>x>=0&&y>=0&&x<MAP_W&&y<MAP_H;
+
+  // cell codes:
+  // 0 empty, 1 stone, 2 metal, 3 tech, 4 door, 6 key, 7 med, 8 AK ammo, 9 LMG ammo, 10 revive-kit
+  function genMap(){
+    map.fill(0); doorState.fill(0); doorLocked.fill(0);
+    for(let x=0;x<MAP_W;x++){ map[idx(x,0)]=1; map[idx(x,MAP_H-1)]=1; }
+    for(let y=0;y<MAP_H;y++){ map[idx(0,y)]=1; map[idx(MAP_W-1,y)]=1; }
+
+    function rect(x0,y0,w,h,t){
+      for(let y=y0;y<y0+h;y++) for(let x=x0;x<x0+w;x++){
+        const edge=(x===x0||y===y0||x===x0+w-1||y===y0+h-1);
+        map[idx(x,y)] = edge ? t : 0;
+      }
+    }
+    rect(2,2,8,8, 1);
+    rect(13,2,9,7, 2);
+    rect(3,13,9,9, 3);
+    rect(13,11,9,11, 1);
+
+    for(let x=10;x<=13;x++) map[idx(x,5)] = 0;
+    for(let y=5;y<=11;y++) map[idx(12,y)] = 0;
+    for(let x=9;x<=13;x++) map[idx(x,12)] = 0;
+
+    const obs=[[6,6,2],[16,5,2],[17,6,2],[6,17,3],[7,17,3],[17,16,1],[15,18,2],[19,18,2]];
+    for(const [x,y,t] of obs) map[idx(x,y)] = t;
+
+    function door(x,y,locked=false){
+      map[idx(x,y)] = 4;
+      doorState[idx(x,y)] = 0;
+      doorLocked[idx(x,y)] = locked?1:0;
+    }
+    door(10,5,false);
+    door(12,9,true);
+    door(13,12,false);
+    door(13,8,false);
+
+    function pickup(x,y,type){ if(map[idx(x,y)]===0) map[idx(x,y)] = type; }
+    pickup(4,4,8);  pickup(7,4,7);
+    pickup(16,4,8); pickup(18,6,7);
+    pickup(5,18,6); // key
+    pickup(18,14,9);
+    pickup(15,20,7);
+    pickup(9,14,10); // revive kit for monkey
+
+    // secret pocket
+    for(let x=20;x<=22;x++) for(let y=2;y<=4;y++){
+      map[idx(x,y)] = (x===20||x===22||y===2||y===4) ? 2 : 0;
+    }
+    door(20,3,false);
+    pickup(21,3,9);
+  }
+
+  // ---------------------------
+  // Procedural textures (32x32)
+  // ---------------------------
+  const TEX={ size:32 };
+  function makeTexture(kind){
+    const s=TEX.size;
+    const c=document.createElement("canvas"); c.width=s; c.height=s;
+    const t=c.getContext("2d");
+    const img=t.createImageData(s,s);
+    const d=img.data;
+    const n=new Float32Array(s*s);
+    for(let i=0;i<n.length;i++) n[i]=Math.random();
+    const noise=(x,y)=>{ x=(x|0)%s; y=(y|0)%s; if(x<0)x+=s; if(y<0)y+=s; return n[x+y*s]; };
+    const put=(x,y,r,g,b,a=255)=>{ const i=(x+y*s)*4; d[i]=r; d[i+1]=g; d[i+2]=b; d[i+3]=a; };
+
+    for(let y=0;y<s;y++){
+      for(let x=0;x<s;x++){
+        let r=0,g=0,b=0;
+        if(kind==="stone"){
+          const v=0.55+0.45*(noise(x,y)*0.8 + noise(x*2,y*2)*0.2);
+          const mortar=(x%8===0)||(y%8===0);
+          let base=v*170; if(mortar) base*=0.45;
+          r=base*0.92; g=base*0.96; b=base*1.05;
+        } else if(kind==="metal"){
+          const stripe=(Math.sin((x/32)*Math.PI*8)+1)*0.5;
+          const v=0.35+0.55*(stripe*0.55 + noise(x,y)*0.45);
+          r=v*170; g=v*190; b=v*220;
+          if(y%10===0){ r*=0.6; g*=0.65; b*=0.7; }
+          if(x%16===0){ r*=0.55; g*=0.55; b*=0.6; }
+        } else if(kind==="tech"){
+          const grid=((x%8===0)||(y%8===0))?1:0;
+          const v=0.18+0.65*(noise(x,y)*0.35 + noise(x*3,y*3)*0.65);
+          r=v*60; g=v*210; b=v*190;
+          if(grid){ r+=15; g+=35; b+=30; }
+          if((x%16===0)&&(y%16===0)){ r+=40; g+=40; b+=40; }
+        } else if(kind==="door"){
+          const slat=(y%6<3)?1:0;
+          const v=0.25+0.55*(noise(x,y)*0.5 + slat*0.5);
+          r=v*200; g=v*120; b=v*60;
+          if(x%10===0){ r*=0.65; g*=0.65; b*=0.65; }
+          if(x>24&&y<8){ r+=55; g+=35; }
+        }
+        put(x,y, clamp(r,0,255), clamp(g,0,255), clamp(b,0,255), 255);
+      }
+    }
+    t.putImageData(img,0,0);
+    return c;
+  }
+  const texStone=makeTexture("stone");
+  const texMetal=makeTexture("metal");
+  const texTech=makeTexture("tech");
+  const texDoor=makeTexture("door");
+  function texByCell(v){
+    if(v===1) return texStone;
+    if(v===2) return texMetal;
+    if(v===3) return texTech;
+    if(v===4) return texDoor;
+    return texStone;
+  }
+
+  // ---------------------------
+  // Raycasting + collision
+  // ---------------------------
+  const FOV = Math.PI/3;
+  function getCols(){ return clamp((W/3)|0, 240, 520); }
+
+  function cellAt(x,y){
+    const xi=x|0, yi=y|0;
+    if(!inb(xi,yi)) return 1;
+    return map[idx(xi,yi)];
+  }
+  function isSolid(v){ return v===1||v===2||v===3||v===4; }
+
+  function doorBlocksAt(x,y){
+    const xi=x|0, yi=y|0;
+    if(!inb(xi,yi)) return true;
+    const v=map[idx(xi,yi)];
+    if(v===4){
+      const ds=doorState[idx(xi,yi)];
+      return ds<=0.85;
+    }
+    return isSolid(v);
+  }
+
+  function tryMove(ent, nx, ny){
+    const r=0.20;
+    // X
+    if(!doorBlocksAt(nx+r, ent.y) && !doorBlocksAt(nx-r, ent.y) && !doorBlocksAt(nx, ent.y+r) && !doorBlocksAt(nx, ent.y-r)) ent.x=nx;
+    // Y
+    if(!doorBlocksAt(ent.x+r, ny) && !doorBlocksAt(ent.x-r, ny) && !doorBlocksAt(ent.x, ny+r) && !doorBlocksAt(ent.x, ny-r)) ent.y=ny;
+  }
+
+  function castRay(a){
+    const px=player.x, py=player.y;
+    const dx=Math.cos(a), dy=Math.sin(a);
+    let mapX=px|0, mapY=py|0;
+
+    const deltaDistX=Math.abs(1/(dx||1e-9));
+    const deltaDistY=Math.abs(1/(dy||1e-9));
+    let stepX, stepY, sideDistX, sideDistY;
+
+    if(dx<0){ stepX=-1; sideDistX=(px-mapX)*deltaDistX; }
+    else { stepX=1; sideDistX=(mapX+1-px)*deltaDistX; }
+    if(dy<0){ stepY=-1; sideDistY=(py-mapY)*deltaDistY; }
+    else { stepY=1; sideDistY=(mapY+1-py)*deltaDistY; }
+
+    let side=0, hitVal=1;
+    for(let s=0;s<128;s++){
+      if(sideDistX < sideDistY){ sideDistX += deltaDistX; mapX += stepX; side=0; }
+      else { sideDistY += deltaDistY; mapY += stepY; side=1; }
+      if(!inb(mapX,mapY)){ hitVal=1; break; }
+      const v = map[idx(mapX,mapY)];
+      if(v===4){
+        const ds=doorState[idx(mapX,mapY)];
+        if(ds>0.85) continue;
+        hitVal=4; break;
+      }
+      if(v===1||v===2||v===3){ hitVal=v; break; }
+    }
+
+    let dist;
+    if(side===0) dist = (mapX - px + (1 - stepX)/2) / (dx||1e-9);
+    else dist = (mapY - py + (1 - stepY)/2) / (dy||1e-9);
+
+    dist=Math.max(0.001, dist);
+    return {dist, side, hitVal, mapX, mapY};
+  }
+
+  function los(ax,ay,bx,by){
+    const dx=bx-ax, dy=by-ay;
+    const d=Math.hypot(dx,dy);
+    const steps=Math.min(90, Math.max(12, (d*10)|0));
+    for(let i=1;i<steps;i++){
+      const t=i/steps;
+      const x=ax+dx*t, y=ay+dy*t;
+      const v=cellAt(x,y);
+      if(v===4){
+        const ds=doorState[idx((x|0),(y|0))];
+        if(ds<=0.85) return false;
+      }
+      if(isSolid(v)) return false;
+    }
+    return true;
+  }
+
+  // ---------------------------
+  // Player + weapons + reload
+  // ---------------------------
+  const player = {
+    x:4.5, y:4.5, a:0,
+    hp:110,
+    keys:0,
+    kills:0,
+    bob:0,
+    hurt:0,
+    dash:0,
+    slow:0,
+    reviveKit:false,
+
+    // weapons: 0 AK, 1 LMG
+    w:0,
+    // mags + reserve
+    ak:{ mag:30, magMax:30, reserve:180, rpm:600, spread:0.020, recoil:0.38, reloadMs:1100, sfx:"ak" },
+    lmg:{ mag:60, magMax:60, reserve:140, rpm:780, spread:0.030, recoil:0.55, reloadMs:1600, sfx:"lmg" },
+
+    fireCd:0,
+    reloading:0,
+    useCd:0,
+    swapCd:0
+  };
+
+  function curW(){ return player.w===0 ? player.ak : player.lmg; }
+
+  function setHud(){
+    hpEl.textContent = player.hp|0;
+    weaponEl.textContent = player.w===0 ? "AK-47" : "Ametralladora";
+    ammoEl.textContent = curW().reserve|0;
+    magEl.textContent = curW().mag|0;
+    killsEl.textContent = player.kills|0;
+    buddyEl.textContent = monkey.alive ? "OK" : (monkey.reviving? "REV" : "DOWN");
+  }
+
+  function hurt(dmg){
+    player.hp -= dmg;
+    player.hurt = 1;
+    hpEl.textContent = Math.max(0, player.hp|0);
+    sfx("hurt");
+    if(player.hp<=0) gameOver();
+  }
+
+  function swapWeapon(){
+    if(player.swapCd>0 || player.reloading>0) return;
+    player.swapCd = 240;
+    player.w = (player.w+1)%2;
+    setMsg("🧨 " + (player.w===0 ? "AK-47" : "Ametralladora"), 900);
+    sfx("swap");
+    setHud();
+  }
+
+  function reload(){
+    if(player.reloading>0) return;
+    const w=curW();
+    if(w.mag>=w.magMax) { setMsg("MAG FULL", 600); return; }
+    if(w.reserve<=0) { setMsg("SIN RESERVA", 700); return; }
+    player.reloading = w.reloadMs;
+    setMsg("RECARGANDO...", 700);
+    sfx("reload");
+  }
+
+  // stylized headshot cinematic
+  function cinematicHeadshot(){
+    player.slow = Math.max(player.slow, 480);
+    cineLabel.textContent="HEADSHOT!";
+    cine.style.display="block";
+    clearTimeout(cinematicHeadshot._t);
+    cinematicHeadshot._t=setTimeout(()=> cine.style.display="none", 420);
+    sfx("head");
+  }
+
+  // ---------------------------
+  // Enemies + projectiles
+  // ---------------------------
+  const enemies=[]; // {x,y,hp,spd,cd,alive,type}
+  const enemyShots=[]; // {x,y,vx,vy,life,dmg}
+
+  let spawnClock=0;
+
+  function spawnEnemy(){
+    for(let tries=0; tries<70; tries++){
+      const x=(rand(2,MAP_W-2))|0, y=(rand(2,MAP_H-2))|0;
+      if(map[idx(x,y)]!==0) continue;
+      const d=Math.hypot((x+0.5)-player.x,(y+0.5)-player.y);
+      if(d<6) continue;
+
+      // 0 runner, 1 tank, 2 shooter
+      const rol
